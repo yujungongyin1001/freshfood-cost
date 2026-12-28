@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>宠物鲜食成本测算</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#fff; --line:#eceef1; --txt:#1f2329; --sub:#6b7280;
+    --brand:#2f6bff; --brand-soft:#eaf1ff; --warn:#ff7a45; --ok:#16a34a; --red:#e5484d;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;font-size:15px;padding-bottom:84px;}
+  .wrap{max-width:560px;margin:0 auto;}
+  header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--line);}
+  .title{padding:14px 16px 6px;font-size:18px;font-weight:700;}
+  .tabs{display:flex;padding:0 12px;gap:6px;overflow-x:auto;}
+  .tab{flex:1;text-align:center;padding:10px 0;font-size:14px;color:var(--sub);border-bottom:2px solid transparent;white-space:nowrap;}
+  .tab.active{color:var(--brand);border-bottom-color:var(--brand);font-weight:600;}
+  section{padding:14px;}
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04);}
+  .h{font-size:15px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;}
+  .sub{color:var(--sub);font-size:12px;}
+  .row{display:flex;align-items:center;gap:10px;margin:10px 0;}
+  .row label{flex:0 0 96px;font-size:13px;color:var(--sub);}
+  input,select{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:#fff;color:var(--txt);min-width:0;}
+  input[type=number]{text-align:right;}
+  input:focus,select:focus{outline:none;border-color:var(--brand);}
+  .btn{border:none;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:600;background:var(--brand);color:#fff;}
+  .btn.ghost{background:var(--brand-soft);color:var(--brand);}
+  .btn.sm{padding:7px 10px;font-size:12px;border-radius:8px;}
+  .btn.danger{background:#fdecec;color:var(--red);}
+  .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;}
+  .grid2 .row{min-width:0;}
+  .grid2 .row label{flex:0 0 72px;font-size:12px;}
+  .recipe-item{padding:12px 0;border-bottom:1px solid var(--line);}
+  .recipe-item:last-child{border-bottom:none;}
+  .recipe-name{font-weight:600;margin-bottom:4px;}
+  .recipe-meta{font-size:12px;color:var(--sub);line-height:1.6;}
+  .tag{display:inline-block;background:var(--brand-soft);color:var(--brand);border-radius:6px;padding:1px 7px;font-size:11px;margin-right:6px;}
+  .ing-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .ing-tag{display:inline-block;background:#f3f4f6;color:var(--txt);border-radius:6px;padding:3px 9px;font-size:12px;}
+  /* 食材库表格 */
+  .ing-head,.ing-row{display:grid;grid-template-columns:1.4fr 1fr 1fr 36px;gap:8px;align-items:center;padding:9px 0;}
+  .ing-head{font-size:12px;color:var(--sub);border-bottom:1px solid var(--line);}
+  .ing-row{border-bottom:1px solid var(--line);font-size:13px;}
+  .ing-row:last-child{border-bottom:none;}
+  .cart-item{padding:12px 0;border-bottom:1px solid var(--line);}
+  .cart-item:last-child{border-bottom:none;}
+  .qty{display:flex;align-items:center;gap:12px;justify-content:flex-end;margin-top:8px;}
+  .qty button{width:30px;height:30px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;color:var(--brand);}
+  .qty .n{min-width:34px;text-align:center;font-weight:700;}
+  .sum-row{display:flex;justify-content:space-between;font-size:14px;padding:6px 0;}
+  .sum-row.total{border-top:1px dashed var(--line);margin-top:8px;padding-top:10px;font-weight:700;font-size:16px;}
+  .big{font-size:22px;font-weight:800;color:var(--brand);}
+  .empty{text-align:center;color:var(--sub);padding:30px 10px;font-size:13px;}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:50;display:none;align-items:flex-end;}
+  .mask.open{display:flex;}
+  .sheet{background:#fff;width:100%;max-width:560px;margin:0 auto;border-radius:18px 18px 0 0;max-height:88vh;overflow-y:auto;padding:16px;}
+  .sheet h3{margin-bottom:12px;}
+  .ing-row-form{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;}
+  .ing-row-form .row{margin:6px 0;}
+  .bar{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px;z-index:30;}
+  .bar .inner{max-width:560px;margin:0 auto;display:flex;gap:10px;}
+  .bar .btn{flex:1;}
+  .search-box{margin-bottom:10px;}
+  .help{font-size:12px;color:var(--sub);line-height:1.7;margin-top:8px;}
+  .note{background:#fff7ed;border-radius:10px;padding:10px;font-size:12px;color:#9a5a1f;line-height:1.6;margin-top:10px;}
+  .price-hint{font-size:12px;color:var(--sub);margin-top:4px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title">🐶 宠物鲜食成本测算</div>
+    <div class="tabs">
+      <div class="tab active" data-view="library">食谱库</div>
+      <div class="tab" data-view="ingredients">食材库</div>
+      <div class="tab" data-view="calc">订单测算</div>
+      <div class="tab" data-view="settings">参数设置</div>
+    </div>
+  </header>
+
+  <!-- 食谱库 -->
+  <section id="view-library">
+    <div class="card">
+      <div class="h">食谱列表
+        <button class="btn sm ghost" id="newRecipeBtn">＋ 新建食谱</button>
+      </div>
+      <div class="search-box">
+        <input id="libSearch" placeholder="搜索食谱名称…">
+      </div>
+      <div id="libList"></div>
+    </div>
+  </section>
+
+  <!-- 食材库 -->
+  <section id="view-ingredients" style="display:none;">
+    <div class="card">
+      <div class="h">食材主数据
+        <button class="btn sm ghost" id="newIngBtn">＋ 新增食材</button>
+      </div>
+      <div class="ing-head">
+        <span>食材名称</span><span>山姆 元/g</span><span>盒马 元/g</span><span></span>
+      </div>
+      <div id="ingList"></div>
+    </div>
+  </section>
+
+  <!-- 订单测算 -->
+  <section id="view-calc" style="display:none;">
+    <div class="card">
+      <div class="h">添加食谱 <span class="sub">下拉选择，不重复录入</span></div>
+      <div class="row"><select id="recipeSelect"></select></div>
+      <div class="row">
+        <label>渠道</label>
+        <select id="calcChannel">
+          <option value="山姆">山姆</option>
+          <option value="盒马">盒马</option>
+        </select>
+      </div>
+      <div class="row">
+        <label>规格</label>
+        <select id="sizeSelect"></select>
+        <button class="btn sm" id="addDish">加入</button>
+      </div>
+      <div id="cartList"></div>
+    </div>
+
+    <div class="card" id="sumCard">
+      <div class="h">成本与定价汇总</div>
+      <div id="sumBody"></div>
+    </div>
+    <div class="note">食谱按食材占比录入（合计须凑满 100%），各食材克重 = 份总克重 × 占比；总克重档位：小份100g / 中份150g / 大份200g。保本售价＝全部成本；建议售价按下方毛利率计算。价格留空的食材按「未提供」处理，不计入成本。</div>
+  </section>
+
+  <!-- 参数设置 -->
+  <section id="view-settings" style="display:none;">
+    <div class="card">
+      <div class="h">固定成本参数</div>
+      <div class="row"><label>人工（元/份）</label><input type="number" step="0.001" id="optLabor"></div>
+      <div class="row"><label>外箱+冰袋（元/单）</label><input type="number" step="0.01" id="optBoxIce"></div>
+      <div class="row"><label>物流快递费（元/单）</label><input type="number" step="0.01" id="optShipping"></div>
+      <div class="row"><label>营养补剂（元/份）</label><input type="number" step="0.01" id="optSupp"></div>
+      <div class="row"><label>食材损耗率 %</label><input type="number" step="1" id="optLoss"></div>
+      <div class="row"><label>平台扣点 %</label><input type="number" step="1" id="optFee"></div>
+    </div>
+    <div class="card">
+      <div class="h">定价规则</div>
+      <div class="row">
+        <label>毛利口径</label>
+        <select id="optMode">
+          <option value="sell">售价毛利率（毛利÷售价）</option>
+          <option value="cost">成本加成率（毛利÷成本）</option>
+        </select>
+      </div>
+      <div class="row"><label>目标毛利 %</label><input type="number" step="1" id="optProfit"></div>
+    </div>
+    <div class="card">
+      <div class="h">数据源 <span class="sub" id="apiState">未配置</span></div>
+      <div class="row"><label>接口地址</label><input id="apiBase" placeholder="https://你的中转服务地址" autocomplete="off"></div>
+      <div class="row"><label>访问口令</label><input id="apiKey" placeholder="中转服务设了 ACCESS_KEY 才需要填" autocomplete="off"></div>
+      <div class="bar" style="position:static;border-top:none;padding:0;">
+        <div class="inner">
+          <button class="btn ghost" id="apiClear">清空</button>
+          <button class="btn" id="apiSave">保存并连接</button>
+        </div>
+      </div>
+      <div class="price-hint" id="apiHint">留空则只用网页内置快照：能测算，但改了不会写回飞书。</div>
+    </div>
+  </section>
+</div>
+
+<!-- 食材弹窗 -->
+<div class="mask" id="ingMask">
+  <div class="sheet">
+    <h3 id="ingFormTitle">新增食材</h3>
+    <div class="row"><label>食材名称</label><input id="iName" placeholder="如 三文鱼"></div>
+    <div class="grid2">
+      <div class="row"><label>山姆 元/g</label><input type="number" step="0.0001" id="iSams" placeholder="可空"></div>
+      <div class="row"><label>盒马 元/g</label><input type="number" step="0.0001" id="iHema" placeholder="可空"></div>
+    </div>
+    <div class="bar" style="position:static;border-top:none;padding:0;">
+      <div class="inner">
+        <button class="btn ghost" id="cancelIng">取消</button>
+        <button class="btn" id="saveIng">保存食材</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 食谱弹窗 -->
+<div class="mask" id="recipeMask">
+  <div class="sheet">
+    <h3 id="recipeFormTitle">新建食谱</h3>
+    <div class="row"><label>食谱名称</label><input id="fName" placeholder="如 三文鱼鸭胸餐"></div>
+    <div class="row"><label>备注</label><input id="fNote" placeholder="如 美毛配方"></div>
+
+    <div class="h" style="margin-top:14px;">食材明细 <button class="btn sm ghost" id="addIng">＋ 添加食材</button></div>
+    <div id="ingListForm"></div>
+    <div class="price-hint" id="pctSumHint"></div>
+
+    <div class="bar" style="position:static;border-top:none;padding:0;">
+      <div class="inner">
+        <button class="btn ghost" id="cancelRecipe">取消</button>
+        <button class="btn" id="saveRecipe">保存食谱</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================= 规格定义 ================= */
+const SIZES = {
+  small: {label:'小份100g', grams:100, box:0.20, bag:0.32},
+  mid:   {label:'中份150g', grams:150, box:0.24, bag:0.32},
+  big:   {label:'大份200g', grams:200, box:0.33, bag:0.32},
+};
+
+/* ================= 默认数据 ================= */
+const DEFAULT_INGREDIENTS = [
+  {name:'三文鱼', sams:0.126, hema:0.11},
+  {name:'虾',     sams:0.11,  hema:0.066},
+  {name:'鸭胸肉', sams:0.0175,hema:0.0175},
+  {name:'口蘑',   sams:0.024, hema:0.022},
+  {name:'冬瓜',   sams:0.002, hema:0.002},
+  {name:'红薯',   sams:0.016, hema:0.007},
+  {name:'西兰花', sams:0.018, hema:0.006},
+  {name:'燕麦',   sams:0.024, hema:0.022},
+];
+const DEFAULT_STATE = {
+  channel: '山姆', labor: 3.333, boxIce: 8, shipping: 18, supplement: 0,
+  loss: 0, platformFee: 0, mode: 'sell', profit: 50,
+  ingredients: DEFAULT_INGREDIENTS.map((x,i)=>({id:'ing'+i, ...x})),
+  recipes: [
+    { id:'r1', name:'三文鱼鸭胸餐', note:'美毛配方',
+      items:[
+        {name:'三文鱼', pct:22},{name:'虾', pct:13},{name:'鸭胸肉', pct:20},
+        {name:'口蘑', pct:4},{name:'冬瓜', pct:9},{name:'红薯', pct:16},
+        {name:'西兰花', pct:7},{name:'燕麦', pct:9}
+      ]}
+  ],
+  cart: []
+};
+
+// 飞书后台快照（同步脚本注入）；null 时用内置默认
+const REMOTE_SNAPSHOT = null;
+const PARAM_MAP = {
+  '渠道':'channel','人工（元/份）':'labor','外箱冰袋（元/单）':'boxIce',
+  '物流快递费（元/单）':'shipping','营养补剂（元/份）':'supplement','食材损耗率%':'loss',
+  '平台扣点%':'platformFee','毛利口径':'mode','目标毛利%':'profit'
+};
+
+function load(){
+  const base = JSON.parse(JSON.stringify(DEFAULT_STATE));
+  applySnapshot(base, REMOTE_SNAPSHOT);
+  try{
+    const raw = localStorage.getItem('freshcost_v3');
+    if(raw){ const saved=JSON.parse(raw); base.cart = Array.isArray(saved.cart)?saved.cart:[]; }
+  }catch(e){}
+  return base;
+}
+function toNum(v){ return (v===null||v===undefined||v==='') ? null : Number(v); }
+function applySnapshot(base, snap){
+  if(!snap) return;
+  if(Array.isArray(snap.recipes) && snap.recipes.length){
+    base.recipes = snap.recipes.map((r,i)=>({
+      id:r.id||('r'+i), name:r.name, note:r.note||'',
+      items:(r.ingredients||[]).map(x=>({name:x.name, pct:Number(x.pct ?? x.qty)||0}))
+    }));
+  }
+  // 食材主表：优先飞书食材表；食谱里出现但食材表缺的，兜底补入
+  const ingMap = {};
+  if(Array.isArray(snap.ingredients) && snap.ingredients.length){
+    snap.ingredients.forEach((x,i)=>{ ingMap[x.name]={id:'ing'+i, name:x.name, sams:toNum(x.sams), hema:toNum(x.hema)}; });
+  }else{
+    base.ingredients.forEach(x=>ingMap[x.name]=x);
+  }
+  (snap.recipes||[]).forEach(r=>(r.ingredients||[]).forEach(x=>{
+    if(!ingMap[x.name]){ ingMap[x.name]={id:'ing_'+x.name, name:x.name, sams:toNum(x.sams), hema:toNum(x.hema)}; }
+  }));
+  base.ingredients = Object.values(ingMap);
+  if(snap.params){
+    for(const k in PARAM_MAP){
+      const v=snap.params[k]; if(v===undefined||v==='')continue;
+      const num=Number(v); base[PARAM_MAP[k]]=isNaN(num)?v:num;
+    }
+  }
+}
+let state = load();
+function save(){ localStorage.setItem('freshcost_v3', JSON.stringify(state)); }
+
+/* ========== 数据源：飞书中转服务 ========== */
+function readApiBase(){
+  let v='';
+  try{ v = new URLSearchParams(location.search).get('api') || localStorage.getItem('freshcost_api') || ''; }catch(e){}
+  return String(v||'').trim().replace(/\/+$/,'');
+}
+function readApiKey(){
+  let v='';
+  try{ v = new URLSearchParams(location.search).get('k') || localStorage.getItem('freshcost_key') || ''; }catch(e){}
+  return String(v||'').trim();
+}
+let API_BASE = readApiBase();
+let API_KEY = readApiKey();
+function withKey(path){
+  if(!API_KEY) return path;
+  return path + (path.includes('?')?'&':'?') + 'k=' + encodeURIComponent(API_KEY);
+}
+async function apiCall(method, path, body){
+  if(!API_BASE) throw new Error('未配置数据源地址');
+  const opt={method, headers:{'Content-Type':'application/json'}, cache:'no-store'};
+  if(body) opt.body=JSON.stringify(body);
+  const ctrl=new AbortController(), timer=setTimeout(()=>ctrl.abort(), 15000);
+  opt.signal=ctrl.signal;
+  let r;
+  try{ r=await fetch(API_BASE+withKey(path), opt); }
+  catch(e){ throw new Error('连不上数据源（'+(e.name==='AbortError'?'超时':e.message)+'）'); }
+  finally{ clearTimeout(timer); }
+  const d=await r.json().catch(()=>({ok:false, msg:'响应解析失败'}));
+  if(!r.ok || d.ok===false) throw new Error(d.msg||('HTTP '+r.status));
+  return d;
+}
+function setApiState(txt, ok){
+  const el=$('apiState'); if(!el) return;
+  el.textContent=txt;
+  el.style.color = ok===true?'var(--ok)':(ok===false?'var(--red)':'var(--sub)');
+}
+async function reloadFromApi(){
+  if(!API_BASE){ setApiState('未配置'); return false; }
+  setApiState('连接中…');
+  try{
+    const d=await apiCall('GET','/data');
+    const keepCart=state.cart;
+    const snap={recipes:(d.recipes||[]).map(r=>({name:r.name,note:r.note,ingredients:r.items||[]})),
+                ingredients:d.ingredients||[], params:d.params||{}};
+    const base=JSON.parse(JSON.stringify(DEFAULT_STATE));
+    if(!snap.recipes.length) snap.recipes=[];
+    applySnapshot(base, snap);
+    state=base; state.cart=keepCart;
+    (d.recipes||[]).forEach((r,i)=>{ state.recipes[i].rid=r.rid||null; });
+    (d.ingredients||[]).forEach((g,i)=>{ if(state.ingredients[i]) state.ingredients[i].rid=g.rid||null; });
+    setApiState('已连接', true);
+    $('apiHint').textContent='已连接，修改会实时写入飞书表。';
+    return true;
+  }catch(e){
+    setApiState('连接失败', false);
+    $('apiHint').textContent='连接失败：'+e.message+'（已回退内置快照，改动只存本机）';
+    return false;
+  }
+}
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const num = v => (v===null||v===undefined||v==='') ? null : Number(v);
+const fmt = n => (isNaN(n)||n===null) ? '—' : n.toFixed(2);
+const pctSum = items => Math.round(items.reduce((s,it)=>s+(Number(it.pct)||0),0)*100)/100;
+const uid = () => 'r' + Date.now();
+const esc = s => String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function ingPrice(name){
+  const hit = state.ingredients.find(x=>x.name===name);
+  return hit ? {sams:hit.sams, hema:hit.hema} : {};
+}
+function recipeFoodCost(recipe, sizeKey){
+  const grams = SIZES[sizeKey].grams;
+  let c=0;
+  recipe.items.forEach(it=>{
+    const p = state.channel==='山姆' ? ingPrice(it.name).sams : ingPrice(it.name).hema;
+    const g = grams*(Number(it.pct)||0)/100;
+    if(p!==null&&p!==undefined&&p!=='') c += g*Number(p);
+  });
+  return c;
+}
+function recipeUnitCost(recipe, sizeKey){
+  const size=SIZES[sizeKey], food=recipeFoodCost(recipe,sizeKey);
+  const lossMul=1+(Number(state.loss)||0)/100;
+  return food*lossMul + Number(size.box||0)+Number(size.bag||0)+Number(state.labor||0)+Number(state.supplement||0);
+}
+
+/* ================= 视图切换 ================= */
+document.querySelectorAll('.tab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    const v=t.dataset.view;
+    ['library','ingredients','calc','settings'].forEach(k=>$('view-'+k).style.display=k===v?'':'none');
+    if(v==='library') renderLibrary();
+    if(v==='ingredients') renderIngredients();
+    if(v==='calc') renderCart();
+  });
+});
+
+/* ================= 食谱库 ================= */
+function renderLibrary(){
+  const kw=$('libSearch').value.trim(), list=$('libList');
+  const recipes=state.recipes.filter(d=>!kw||d.name.includes(kw));
+  if(!recipes.length){ list.innerHTML='<div class="empty">没有匹配的食谱</div>'; return; }
+  list.innerHTML=recipes.map(r=>{
+    const tags=r.items.map(it=>`<span class="ing-tag">${esc(it.name)} ${it.pct}%</span>`).join('');
+    return `<div class="recipe-item">
+      <div class="recipe-name">${esc(r.name)} ${r.note?`<span class="tag">${esc(r.note)}</span>`:''}</div>
+      <div class="recipe-meta">${r.items.length} 种食材 · 占比合计 ${pctSum(r.items)}%</div>
+      <div class="ing-tags">${tags}</div>
+      <div class="row" style="margin-top:8px;">
+        <button class="btn sm ghost" data-edit="${r.id}">编辑</button>
+        <button class="btn sm danger" data-del="${r.id}">删除</button>
+      </div>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>openRecipeForm(b.dataset.edit));
+  list.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('确认删除该食谱？')) return;
+    const rid=(state.recipes.find(x=>x.id===b.dataset.del)||{}).rid;
+    if(API_BASE && rid){
+      try{ await apiCall('DELETE','/recipe/'+encodeURIComponent(rid)); }
+      catch(e){ alert('删除失败：'+e.message); return; }
+    }
+    state.recipes=state.recipes.filter(x=>x.id!==b.dataset.del);
+    state.cart=state.cart.filter(c=>c.recipeId!==b.dataset.del);
+    save(); renderLibrary();
+  });
+}
+$('libSearch').addEventListener('input', renderLibrary);
+
+/* ================= 食材库 ================= */
+function renderIngredients(){
+  const box=$('ingList');
+  if(!state.ingredients.length){ box.innerHTML='<div class="empty">还没有食材，点右上角新增</div>'; return; }
+  box.innerHTML=state.ingredients.map(ing=>`
+    <div class="ing-row">
+      <span>${esc(ing.name)}</span>
+      <span>${ing.sams??'—'}</span>
+      <span>${ing.hema??'—'}</span>
+      <button class="btn sm danger" data-del="${ing.id}">删</button>
+    </div>`).join('');
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{
+    const rid=(state.ingredients.find(x=>x.id===b.dataset.del)||{}).rid;
+    if(API_BASE && rid){
+      try{ await apiCall('DELETE','/ingredient/'+encodeURIComponent(rid)); }
+      catch(e){ alert('删除失败：'+e.message); return; }
+    }
+    state.ingredients=state.ingredients.filter(x=>x.id!==b.dataset.del);
+    save(); renderIngredients(); renderLibrary();
+  });
+}
+let editingIngId=null;
+function openIngForm(id){
+  editingIngId=id||null;
+  const ing=id?state.ingredients.find(x=>x.id===id):null;
+  $('ingFormTitle').textContent=ing?'编辑食材':'新增食材';
+  $('iName').value=ing?ing.name:'';
+  $('iSams').value=ing&&ing.sams!=null?ing.sams:'';
+  $('iHema').value=ing&&ing.hema!=null?ing.hema:'';
+  $('ingMask').classList.add('open');
+}
+$('newIngBtn').onclick=()=>openIngForm(null);
+$('cancelIng').onclick=()=>$('ingMask').classList.remove('open');
+$('saveIng').onclick=async()=>{
+  const name=$('iName').value.trim();
+  if(!name){ alert('请填写食材名称'); return; }
+  const editing = editingIngId?state.ingredients.find(x=>x.id===editingIngId):null;
+  if(!editing && state.ingredients.some(x=>x.name===name)){ alert('该食材已存在'); return; }
+  const data={id:editingIngId||('ing'+Date.now()), name, sams:num($('iSams').value), hema:num($('iHema').value), rid:editing?editing.rid:null};
+  if(API_BASE){
+    try{
+      const r=await apiCall('POST','/ingredient',{rid:data.rid,name,sams:data.sams,hema:data.hema});
+      if(r.rid) data.rid=r.rid;
+      setApiState('已连接', true);
+    }catch(e){ alert('写入飞书失败：'+e.message); return; }
+  }
+  if(editingIngId){
+    const idx=state.ingredients.findIndex(x=>x.id===editingIngId); state.ingredients[idx]=data;
+  }else{
+    state.ingredients.push(data);
+  }
+  save(); $('ingMask').classList.remove('open'); renderIngredients(); renderLibrary();
+};
+
+/* ================= 食谱弹窗 ================= */
+let editingId=null;
+function openRecipeForm(id){
+  editingId=id||null;
+  const r=id?state.recipes.find(x=>x.id===id):null;
+  $('recipeFormTitle').textContent=r?'编辑食谱':'新建食谱';
+  $('fName').value=r?r.name:'';
+  $('fNote').value=r?(r.note||''):'';
+  renderRecipeItems(r?r.items:[blankItem()]);
+  $('recipeMask').classList.add('open');
+}
+function blankItem(){ return {name:'', pct:''}; }
+function renderRecipeItems(items){
+  const box=$('ingListForm');
+  box.innerHTML=items.map((it,i)=>`
+    <div class="ing-row-form">
+      <div class="row">
+        <label>食材</label>
+        <select data-i="${i}" data-k="name">
+          <option value="">请选择食材</option>
+          ${state.ingredients.map(ing=>`<option value="${esc(ing.name)}" ${ing.name===it.name?'selected':''}>${esc(ing.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="row"><label>占比 %</label><input type="number" step="0.1" min="0" data-i="${i}" data-k="pct" value="${it.pct}"></div>
+      <div class="price-hint" data-price="${i}"></div>
+      <button class="btn sm danger" data-i="${i}">删除该食材</button>
+    </div>`).join('');
+  bindItemRows(items);
+  refreshPriceHints(items);
+  refreshPctSum(items);
+}
+function bindItemRows(items){
+  document.querySelectorAll('#ingListForm select[data-k=name]').forEach(sel=>{
+    sel.onchange=()=>{ items[Number(sel.dataset.i)].name=sel.value; refreshPriceHints(items); };
+  });
+  document.querySelectorAll('#ingListForm input[data-k=pct]').forEach(inp=>{
+    inp.oninput=()=>{ items[Number(inp.dataset.i)].pct=inp.value; refreshPctSum(items); };
+  });
+  document.querySelectorAll('#ingListForm .danger').forEach(b=>b.onclick=()=>{
+    items.splice(Number(b.dataset.i),1); renderRecipeItems(items);
+  });
+}
+function refreshPriceHints(items){
+  items.forEach((it,i)=>{
+    const hit=state.ingredients.find(x=>x.name===it.name);
+    const el=document.querySelector(`[data-price="${i}"]`);
+    if(!el) return;
+    el.textContent = hit
+      ? `山姆 ${hit.sams??'未填'} / 盒马 ${hit.hema??'未填'} 元/g（自动带出）`
+      : '从食材库选择后自动带出单价';
+  });
+}
+function refreshPctSum(items){
+  const el=$('pctSumHint'); if(!el) return;
+  const sum=pctSum(items);
+  const ok=Math.abs(sum-100)<=0.01;
+  const diff=(100-sum).toFixed(1);
+  el.textContent = ok
+    ? `占比合计：${sum}%（已凑满 100%）`
+    : `占比合计：${sum}%（须凑满 100%，${diff>=0?'还差':'超出'} ${Math.abs(diff)}%）`;
+  el.style.color=ok?'var(--ok)':'var(--warn)';
+}
+$('addIng').onclick=()=>{ const items=collectItems(); items.push(blankItem()); renderRecipeItems(items); };
+function collectItems(){
+  const items=[];
+  document.querySelectorAll('#ingListForm .ing-row-form').forEach(row=>{
+    const name=row.querySelector('select[data-k=name]').value;
+    const pct=row.querySelector('input[data-k=pct]').value;
+    items.push({name, pct});
+  });
+  return items;
+}
+$('cancelRecipe').onclick=()=>$('recipeMask').classList.remove('open');
+$('saveRecipe').onclick=async()=>{
+  const name=$('fName').value.trim();
+  if(!name){ alert('请填写食谱名称'); return; }
+  const items=collectItems().filter(x=>x.name && x.pct!=='');
+  if(!items.length){ alert('请至少添加一种食材并填写占比'); return; }
+  const sum=pctSum(items);
+  if(Math.abs(sum-100)>0.01){ alert(`食材占比合计为 ${sum}%，须凑满 100% 后再保存`); return; }
+  const editing = editingId?state.recipes.find(x=>x.id===editingId):null;
+  const data={id:editingId||uid(), name, note:$('fNote').value.trim(), items, rid:editing?editing.rid:null};
+  if(API_BASE){
+    try{
+      const r=await apiCall('POST','/recipe',{rid:data.rid,name,note:data.note,items});
+      if(r.rid) data.rid=r.rid;
+      setApiState('已连接', true);
+    }catch(e){ alert('写入飞书失败：'+e.message); return; }
+  }
+  if(editingId){
+    const idx=state.recipes.findIndex(x=>x.id===editingId); state.recipes[idx]=data;
+  }else{
+    state.recipes.push(data);
+  }
+  save(); $('recipeMask').classList.remove('open'); renderLibrary();
+};
+$('newRecipeBtn').onclick=()=>openRecipeForm(null);
+
+/* ================= 订单测算 ================= */
+function renderSelects(){
+  $('recipeSelect').innerHTML=state.recipes.map(r=>`<option value="${r.id}">${esc(r.name)}</option>`).join('');
+  $('sizeSelect').innerHTML=Object.keys(SIZES).map(k=>`<option value="${k}">${SIZES[k].label}</option>`).join('');
+}
+$('addDish').onclick=()=>{
+  const rid=$('recipeSelect').value, size=$('sizeSelect').value;
+  const exist=state.cart.find(c=>c.recipeId===rid&&c.size===size);
+  if(exist) exist.qty+=1; else state.cart.push({recipeId:rid,size,qty:1});
+  save(); renderCart();
+};
+function renderCart(){
+  renderSelects();
+  const box=$('cartList');
+  if(!state.cart.length){ box.innerHTML='<div class="empty">还没添加食谱，从上方选择加入</div>'; $('sumBody').innerHTML=''; return; }
+  box.innerHTML=state.cart.map((c,idx)=>{
+    const r=state.recipes.find(x=>x.id===c.recipeId); if(!r) return '';
+    const unit=recipeUnitCost(r,c.size);
+    return `<div class="cart-item">
+      <div class="recipe-name">${esc(r.name)}</div>
+      <div class="recipe-meta">${SIZES[c.size].label} · 单份综合 ${fmt(unit)} 元</div>
+      <div class="qty">
+        <button data-act="dec" data-idx="${idx}">−</button>
+        <span class="n">${c.qty}</span>
+        <button data-act="inc" data-idx="${idx}">＋</button>
+        <button class="btn sm danger" data-act="del" data-idx="${idx}">移除</button>
+      </div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const c=state.cart[Number(b.dataset.idx)]; if(!c) return;
+    if(b.dataset.act==='inc') c.qty+=1;
+    if(b.dataset.act==='dec'){ c.qty-=1; if(c.qty<=0) state.cart.splice(Number(b.dataset.idx),1); }
+    if(b.dataset.act==='del') state.cart.splice(Number(b.dataset.idx),1);
+    save(); renderCart();
+  });
+  renderSum();
+}
+function renderSum(){
+  if(!state.cart.length) return;
+  let unitVarTotal=0, portions=0; const detail=[];
+  state.cart.forEach(c=>{
+    const r=state.recipes.find(x=>x.id===c.recipeId); if(!r) return;
+    const unit=recipeUnitCost(r,c.size);
+    unitVarTotal+=unit*c.qty; portions+=c.qty;
+    detail.push(`${esc(r.name)}·${SIZES[c.size].label} ×${c.qty}`);
+  });
+  const boxIce=Number(state.boxIce||0), shipping=Number(state.shipping||0);
+  const totalCost=unitVarTotal+boxIce+shipping;
+  const rate=(Number(state.profit)||0)/100;
+  const suggest=state.mode==='sell'?totalCost/(1-rate):totalCost*(1+rate);
+  const feeRate=(Number(state.platformFee)||0)/100;
+  const afterFee=suggest*(1-feeRate);
+  $('sumBody').innerHTML=`
+    <div class="sum-row"><span>菜品组合</span><span>${portions} 份</span></div>
+    <div class="sum-row"><span>随份成本（食材+包装+人工+补剂）</span><span>${fmt(unitVarTotal)}</span></div>
+    <div class="sum-row"><span>外箱+冰袋（整单）</span><span>${fmt(boxIce)}</span></div>
+    <div class="sum-row"><span>物流快递费（整单）</span><span>${fmt(shipping)}</span></div>
+    <div class="sum-row total"><span>全部总成本（保本价）</span><span>${fmt(totalCost)} 元</span></div>
+    <div class="sum-row"><span>建议售价（按${state.mode==='sell'?'售价毛利':'成本加成'} ${state.profit}%）</span><span class="big">${fmt(suggest)} 元</span></div>
+    <div class="sum-row"><span>折合单份售价</span><span>${fmt(suggest/portions)} 元</span></div>
+    ${feeRate>0?`<div class="sum-row"><span>扣除平台扣点 ${state.platformFee}% 后到手</span><span>${fmt(afterFee)} 元</span></div>`:''}
+    <div class="help">组合：${detail.join('、')}</div>`;
+}
+
+/* ================= 参数设置（锁定只读） ================= */
+function bindSettings(){
+  if($('calcChannel')) $('calcChannel').value=state.channel;
+  $('optLabor').value=state.labor; $('optBoxIce').value=state.boxIce;
+  $('optShipping').value=state.shipping; $('optSupp').value=state.supplement;
+  $('optLoss').value=state.loss; $('optFee').value=state.platformFee;
+  $('optMode').value=state.mode; $('optProfit').value=state.profit;
+  ['optLabor','optBoxIce','optShipping','optSupp','optLoss','optFee','optMode','optProfit']
+    .forEach(id=>$(id).disabled=true);
+}
+if($('calcChannel')) $('calcChannel').onchange=e=>{state.channel=e.target.value; save(); renderLibrary(); renderCart();};
+
+/* 数据源设置 */
+if($('apiBase')) $('apiBase').value = API_BASE;
+if($('apiKey')) $('apiKey').value = API_KEY;
+$('apiSave').onclick=async()=>{
+  const v=$('apiBase').value.trim().replace(/\/+$/,'');
+  const k=$('apiKey').value.trim();
+  localStorage.setItem('freshcost_api', v);
+  localStorage.setItem('freshcost_key', k);
+  API_BASE=v; API_KEY=k;
+  if(!v){ setApiState('未配置'); $('apiHint').textContent='已清空，只用网页内置快照。'; return; }
+  const ok=await reloadFromApi();
+  renderAll();
+};
+$('apiClear').onclick=async()=>{
+  localStorage.removeItem('freshcost_api'); localStorage.removeItem('freshcost_key');
+  API_BASE=''; API_KEY='';
+  $('apiBase').value=''; $('apiKey').value=''; setApiState('未配置');
+  $('apiHint').textContent='已清空，只用网页内置快照。';
+  location.reload();
+};
+
+function renderAll(){ bindSettings(); renderLibrary(); renderIngredients(); renderSelects(); renderCart(); }
+
+async function boot(){
+  if(API_BASE) await reloadFromApi();
+  renderAll();
+}
+boot();
+</script>
+</body>
+</html>
