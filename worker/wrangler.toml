@@ -1,0 +1,6 @@
+name = "freshfood-cost"
+main = "feishu-worker.js"
+compatibility_date = "2025-01-01"
+
+# 环境变量请在 Cloudflare 后台 Settings → Variables and Secrets 里配置，
+# 不要把 app_secret 写进这个文件。
