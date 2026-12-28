@@ -1,0 +1,5 @@
+# Pages 发布工作流已停用：页面直接发布在豆包托管（线上地址见 README），
+# 本仓库已改为主作用：存放 Worker 中转服务源码，供 Cloudflare 一键部署或 CI 构建。
+
+# 若以后确实要从 GitHub Pages 发布，可在仓库 Settings → Pages 里
+# 把 Source 设为 "GitHub Actions"，再启用下面这段配置。
